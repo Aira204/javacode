@@ -1,0 +1,463 @@
+import java.util.Scanner;
+import java.util.ArrayList;
+import java.util.List;
+
+public class RuralRidesFlow {
+    static Scanner sc = new Scanner(System.in);
+    static String savedUser = "user";
+    static String savedPass = "pass123";
+    static String savedName = "Juan";
+    static String savedContact = "09123456789";
+
+    static final int MAX_LOGIN_ATTEMPTS = 3;
+    
+    // Active bookings (pending) and history storage
+    static List<Booking> customerActiveBookings = new ArrayList<>();
+    static List<Booking> riderActiveBookings = new ArrayList<>();
+    static List<Booking> customerBookings = new ArrayList<>();  // Completed/History
+    static List<Booking> riderBookings = new ArrayList<>();     // Completed/History
+
+    static class Booking {
+        String pickup;
+        String dropoff;
+        String service;
+        String date;
+        String status;  // "Pending", "Confirmed", "Declined", "Completed"
+        
+        Booking(String pickup, String dropoff, String service, String date) {
+            this.pickup = pickup;
+            this.dropoff = dropoff;
+            this.service = service;
+            this.date = date;
+            this.status = "Pending";
+        }
+        
+        @Override
+        public String toString() {
+            return String.format("Date: %s | %s | %s → %s | Status: %s", 
+                               date, service, pickup, dropoff, status);
+        }
+    }
+
+    public static void main(String[] args) {
+        startApp();
+    }
+
+    static int readInt() {
+        try {
+            int val = Integer.parseInt(sc.nextLine().trim());
+            return val;
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    static void startApp() {
+        System.out.println("=== RURAL RIDES APP ===");
+        System.out.println("Screen...");
+        System.out.println("Press ENTER to Get Started");
+        sc.nextLine();
+        whoAreYou();
+    }
+
+    static void whoAreYou() {
+        System.out.println("\nWho are you?");
+        System.out.println("1. Customer");
+        System.out.println("2. Rider");
+
+        int choice = readInt();
+
+        if (choice < 1 || choice > 2) {
+            System.out.println("[ERROR] Invalid choice. Enter 1 or 2.");
+            whoAreYou();
+            return;
+        }
+
+        System.out.println(choice == 1 ? "[CUSTOMER MODE]" : "[RIDER MODE]");
+        haveAccount(choice);
+    }
+
+    static void haveAccount(int role) {
+        System.out.println("\nHave an account?");
+        System.out.println("1. Log In");
+        System.out.println("2. Create Account");
+
+        int choice = readInt();
+
+        if (choice < 1 || choice > 2) {
+            System.out.println("[ERROR] Invalid choice. Enter 1 or 2.");
+            haveAccount(role);
+            return;
+        }
+
+        if (choice == 1) {
+            login(role, 1);
+        } else {
+            signup(role);
+        }
+    }
+
+    static void signup(int role) {
+        System.out.println("\n=== SIGNUP ===");
+        System.out.println("Requirements:");
+        System.out.println("- Name: 2+ characters");
+        System.out.println("- Contact: EXACTLY 11 digits");
+        System.out.println("- Username: 8+ characters");
+        System.out.println("- Password: 8+ characters");
+
+        System.out.print("Full Name: ");
+        String name = sc.nextLine().trim();
+
+        System.out.print("Contact Number: ");
+        String contact = sc.nextLine().trim();
+
+        System.out.print("Username: ");
+        String user = sc.nextLine().trim();
+
+        System.out.print("Password: ");
+        String pass = sc.nextLine().trim();
+
+        if (name.length() < 2) {
+            System.out.println("[ERROR] Name must be 2+ characters.");
+            signup(role);
+            return;
+        }
+
+        if (!contact.matches("\\d{11}")) {
+            System.out.println("[ERROR] Contact must be EXACTLY 11 digits.");
+            signup(role);
+            return;
+        }
+
+        if (user.length() < 8) {
+            System.out.println("[ERROR] Username must be 8+ characters.");
+            signup(role);
+            return;
+        }
+
+        if (pass.length() < 8) {
+            System.out.println("[ERROR] Password must be 8+ characters.");
+            signup(role);
+            return;
+        }
+
+        savedUser = user;
+        savedPass = pass;
+        savedName = name;
+        savedContact = contact;
+
+        System.out.println("Account Created! Welcome, " + savedName + "!");
+        roleSelected(role);
+    }
+
+    static void login(int role, int attempt) {
+        System.out.println("\n=== LOGIN ===");
+
+        if (attempt > 1) {
+            System.out.println("[Attempt " + attempt + " of " + MAX_LOGIN_ATTEMPTS + "]");
+        }
+
+        System.out.print("Username: ");
+        String user = sc.nextLine().trim();
+
+        System.out.print("Password: ");
+        String pass = sc.nextLine().trim();
+
+        if (user.isEmpty() || pass.isEmpty()) {
+            System.out.println("[ERROR] Username and password cannot be empty.");
+            if (attempt < MAX_LOGIN_ATTEMPTS) {
+                login(role, attempt + 1);
+            } else {
+                lockout(role);
+            }
+            return;
+        }
+
+        if (user.equals(savedUser) && pass.equals(savedPass)) {
+            System.out.println("Login Successful! Welcome back, " + savedName + "!");
+            roleSelected(role);
+        } else {
+            int remaining = MAX_LOGIN_ATTEMPTS - attempt;
+            if (remaining > 0) {
+                System.out.println("[ERROR] Invalid credentials. " + remaining + " attempt(s) left.");
+                login(role, attempt + 1);
+            } else {
+                lockout(role);
+            }
+        }
+    }
+
+    static void lockout(int role) {
+        System.out.println("\n[ACCOUNT LOCKED] Too many failed attempts.");
+        System.out.println("Returning to main screen...\n");
+        whoAreYou();
+    }
+
+    static void roleSelected(int role) {
+        if (role == 1) {
+            customerDashboard();
+        } else {
+            riderDashboard();
+        }
+    }
+
+    static void customerDashboard() {
+        System.out.println("\n=== CUSTOMER DASHBOARD ===");
+        System.out.println("1. Book Ride");
+        System.out.println("2. My Active Bookings");
+        System.out.println("3. Booking History");
+        System.out.println("4. Logout");
+
+        int choice = readInt();
+
+        switch (choice) {
+            case 1:
+                bookRide();
+                break;
+            case 2:
+                showCustomerActiveBookings();
+                break;
+            case 3:
+                showCustomerHistory();
+                break;
+            case 4:
+                System.out.println("Logged out.");
+                whoAreYou();
+                break;
+            default:
+                System.out.println("[ERROR] Invalid choice. Enter 1, 2, 3, or 4.");
+                customerDashboard();
+        }
+    }
+
+    static void bookRide() {
+        System.out.println("\n=== BOOK RIDE ===");
+
+        System.out.print("Pickup Location: ");
+        String pickup = sc.nextLine().trim();
+
+        System.out.print("Drop-off Location: ");
+        String dropoff = sc.nextLine().trim();
+
+        System.out.println("Select Service:");
+        System.out.println("1. Move It");
+        System.out.println("2. Angkas");
+        System.out.println("3. Joyride");
+
+        int service = readInt();
+
+        if (pickup.isEmpty() || dropoff.isEmpty()) {
+            System.out.println("[ERROR] Locations cannot be empty.");
+            bookRide();
+            return;
+        }
+
+        if (service < 1 || service > 3) {
+            System.out.println("[ERROR] Invalid service. Enter 1, 2, or 3.");
+            bookRide();
+            return;
+        }
+
+        String serviceName = switch (service) {
+            case 1 -> "Move It";
+            case 2 -> "Angkas";
+            case 3 -> "Joyride";
+            default -> "";
+        };
+
+        // **NEW: Show booking summary with Decline option**
+        System.out.println("\n=== BOOKING SUMMARY ===");
+        System.out.println("Pickup: " + pickup);
+        System.out.println("Drop-off: " + dropoff);
+        System.out.println("Service: " + serviceName);
+        System.out.println("\nWhat would you like to do?");
+        System.out.println("1. Confirm Booking");
+        System.out.println("2. Decline/Change (Go Back)");
+
+        int confirmChoice = readInt();
+
+        if (confirmChoice == 1) {
+            // Create new booking and add to active bookings
+            String date = "2024-" + String.format("%02d", (int)(Math.random()*12+1)) + "-" + 
+                         String.format("%02d", (int)(Math.random()*28+1));
+            Booking newBooking = new Booking(pickup, dropoff, serviceName, date);
+            customerActiveBookings.add(newBooking);
+            riderActiveBookings.add(newBooking);  // Also available for riders
+            
+            System.out.println("\n✅ Booking created successfully!");
+            System.out.println("Check 'My Active Bookings' to manage it.");
+            customerDashboard();
+        } else {
+            // Decline/Go back to book ride
+            System.out.println("Booking cancelled. Let's try again.");
+            bookRide();
+        }
+    }
+
+    static void showCustomerActiveBookings() {
+        System.out.println("\n=== MY ACTIVE BOOKINGS ===");
+        if (customerActiveBookings.isEmpty()) {
+            System.out.println("No active bookings.");
+        } else {
+            System.out.println("Your active bookings:");
+            for (int i = 0; i < customerActiveBookings.size(); i++) {
+                System.out.println((i + 1) + ". " + customerActiveBookings.get(i));
+            }
+            
+            if (!customerActiveBookings.isEmpty()) {
+                System.out.print("\nSelect booking to manage (number) or 0 to go back: ");
+                int choice = readInt();
+                if (choice > 0 && choice <= customerActiveBookings.size()) {
+                    manageCustomerBooking(choice - 1);
+                }
+            }
+        }
+        System.out.println("\nPress ENTER to continue...");
+        sc.nextLine();
+        customerDashboard();
+    }
+
+    static void manageCustomerBooking(int index) {
+        Booking booking = customerActiveBookings.get(index);
+        System.out.println("\nManaging booking: " + booking);
+        System.out.println("1. Cancel Booking");
+        System.out.println("2. Go Back");
+        
+        int choice = readInt();
+        if (choice == 1) {
+            booking.status = "Declined";
+            customerActiveBookings.remove(index);
+            customerBookings.add(booking);  // Add to history as declined
+            System.out.println("✅ Booking cancelled successfully!");
+        }
+        customerDashboard();
+    }
+
+    static void showCustomerHistory() {
+        System.out.println("\n=== CUSTOMER BOOKING HISTORY ===");
+        if (customerBookings.isEmpty()) {
+            System.out.println("No booking history yet.");
+        } else {
+            System.out.println("Your past bookings:");
+            for (int i = 0; i < customerBookings.size(); i++) {
+                System.out.println((i + 1) + ". " + customerBookings.get(i));
+            }
+        }
+        System.out.println("\nPress ENTER to continue...");
+        sc.nextLine();
+        customerDashboard();
+    }
+
+    static void riderDashboard() {
+        System.out.println("\n=== RIDER DASHBOARD ===");
+        System.out.println("1. Available Bookings");
+        System.out.println("2. My Active Rides");
+        System.out.println("3. Booking History");
+        System.out.println("4. Logout");
+
+        int choice = readInt();
+
+        switch (choice) {
+            case 1:
+                showAvailableBookings();
+                break;
+            case 2:
+                showRiderActiveBookings();
+                break;
+            case 3:
+                showRiderHistory();
+                break;
+            case 4:
+                System.out.println("Logged out.");
+                whoAreYou();
+                break;
+            default:
+                System.out.println("[ERROR] Invalid choice. Enter 1, 2, 3, or 4.");
+                riderDashboard();
+        }
+    }
+
+    static void showAvailableBookings() {
+        System.out.println("\n=== AVAILABLE BOOKINGS ===");
+        List<Booking> available = new ArrayList<>();
+        for (Booking b : riderActiveBookings) {
+            if (b.status.equals("Pending")) {
+                available.add(b);
+            }
+        }
+        
+        if (available.isEmpty()) {
+            System.out.println("No available bookings right now.");
+        } else {
+            System.out.println("Available bookings:");
+            for (int i = 0; i < available.size(); i++) {
+                System.out.println((i + 1) + ". " + available.get(i));
+            }
+            
+            System.out.print("\nSelect booking (number) or 0 to go back: ");
+            int choice = readInt();
+            if (choice > 0 && choice <= available.size()) {
+                manageRiderBooking(available.get(choice - 1));
+            }
+        }
+        System.out.println("\nPress ENTER to continue...");
+        sc.nextLine();
+        riderDashboard();
+    }
+
+    static void showRiderActiveBookings() {
+        System.out.println("\n=== MY ACTIVE RIDES ===");
+        List<Booking> activeRides = new ArrayList<>();
+        for (Booking b : riderActiveBookings) {
+            if (!b.status.equals("Declined")) {
+                activeRides.add(b);
+            }
+        }
+        
+        if (activeRides.isEmpty()) {
+            System.out.println("No active rides.");
+        } else {
+            System.out.println("Your active rides:");
+            for (int i = 0; i < activeRides.size(); i++) {
+                System.out.println((i + 1) + ". " + activeRides.get(i));
+            }
+        }
+        System.out.println("\nPress ENTER to continue...");
+        sc.nextLine();
+        riderDashboard();
+    }
+
+    static void manageRiderBooking(Booking booking) {
+        System.out.println("\nBooking details: " + booking);
+        System.out.println("1. Accept Ride");
+        System.out.println("2. Decline Ride");
+        
+        int choice = readInt();
+        if (choice == 1) {
+            booking.status = "Confirmed";
+            System.out.println("✅ Ride accepted! Rider is on the way...");
+        } else if (choice == 2) {
+            booking.status = "Declined";
+            riderActiveBookings.remove(booking);
+            customerActiveBookings.remove(booking);  // Remove from customer too
+            customerBookings.add(booking);  // Add to customer history
+            System.out.println("❌ Ride declined.");
+        }
+        riderDashboard();
+    }
+
+    static void showRiderHistory() {
+        System.out.println("\n=== RIDER BOOKING HISTORY ===");
+        if (riderBookings.isEmpty()) {
+            System.out.println("No booking history yet.");
+        } else {
+            System.out.println("Your completed rides:");
+            for (int i = 0; i < riderBookings.size(); i++) {
+                System.out.println((i + 1) + ". " + riderBookings.get(i));
+            }
+        }
+        System.out.println("\nPress ENTER to continue...");
+        sc.nextLine();
+        riderDashboard();
+    }
+}
